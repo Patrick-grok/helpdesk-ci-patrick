@@ -2,7 +2,7 @@
 
 Айгунов Магомед Магомедсайгидович, группа 3Р1.
 
-Helpdesk API — сервис заявок технической поддержки. Срок реакции: low — 480 мин, medium — 240, high — 60, critical — 15. Заявки хранятся в PostgreSQL.
+Helpdesk API — сервис заявок технической поддержки. Срок реакции: low - 480 мин, medium - 240, high - 60, critical - 15. Заявки хранятся в PostgreSQL.
 
 ## Запуск
 
@@ -20,9 +20,9 @@ docker compose pull app
 docker compose up -d --no-build --wait
 ```
 
-## CI / Delivery / Deployment
+## CI - Delivery - Deployment
 
-CI — lint и тесты с PostgreSQL на каждый PR и push в main/develop. Delivery — после слияния в main образ публикуется в GHCR. Deployment не автоматический: образ запускается вручную по SHA.
+CI - lint и тесты с PostgreSQL на каждый PR и push в main/develop. Delivery - после слияния в main образ публикуется в GHCR. Deployment не автоматический: образ запускается вручную по SHA.
 
 ## Ссылки
 
