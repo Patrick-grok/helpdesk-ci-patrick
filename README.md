@@ -43,7 +43,7 @@ docker compose down
 ## Запуск опубликованного образа из GHCR
 
 ```
-export APP_IMAGE="ghcr.io/patrick-grok/helpdesk-ci-patrick:ПОЛНЫЙ_SHA"
+export APP_IMAGE="ghcr.io/patrick-grok/helpdesk-ci-patrick:baed7e5c027806a2dbd4ed592756d642d2c9bdb9"
 docker compose pull app
 docker compose up -d --no-build --wait
 docker compose images
@@ -79,4 +79,4 @@ unset APP_IMAGE
 - Зелёный повторный запуск того же PR (8 unit, 4 integration): https://github.com/Patrick-grok/helpdesk-ci-patrick/actions/runs/46153739559
 - Пакет GHCR: https://github.com/Patrick-grok/helpdesk-ci-patrick/pkgs/container/helpdesk-ci-patrick
 - Образ: `ghcr.io/patrick-grok/helpdesk-ci-patrick`
-- Полный SHA выпуска: коммит main, на который указывает git-тег v1.0.0 (`git rev-parse v1.0.0^{commit}`); этот же SHA является тегом Docker-образа в GHCR. Git-тег v1.0.0 и тег образа SHA — разные метки.
+- Полный SHA выпуска 1.0.0: `baed7e5c027806a2dbd4ed592756d642d2c9bdb9` (коммит main, на который указывает git-тег v1.0.0). Образ: `ghcr.io/patrick-grok/helpdesk-ci-patrick:baed7e5c027806a2dbd4ed592756d642d2c9bdb9`. Git-тег v1.0.0 и тег образа SHA — разные метки.
