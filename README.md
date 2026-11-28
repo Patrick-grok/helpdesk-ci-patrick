@@ -2,6 +2,14 @@
 
 Учебный сервис регистрации заявок в техническую поддержку. Дисциплина 3253.ДЕВ.F.26О DevOps, КТ 3.
 
+**Выполнил:** Айгунов Магомед Магомедсайгидович, группа 3Р1.
+
+## Назначение IT-сервиса
+
+Helpdesk API принимает заявки службы поддержки (VPN, рабочие станции, доступ к сервисам) и рассчитывает срок реакции по регламенту: low — 480 минут, medium — 240, high — 60, critical — 15. Заявки хранятся в PostgreSQL.
+
+Моя IT-проблема для проверки стенда: **«Printer in room 305 does not print»** (приоритет high, срок реакции 60 минут). Задача от IT-службы: недоступность корпоративного сервиса («Git server unavailable») должна получать приоритет critical со сроком реакции 15 минут.
+
 ## Инструменты
 
 Node.js 22 (не ниже 22.13), npm, Git, Docker Desktop с интеграцией Ubuntu/WSL либо Docker Desktop для macOS. Команды выполняются в Bash.
@@ -23,18 +31,52 @@ docker compose -f compose.test.yaml down
 
 ```
 docker compose up -d --build --wait
+docker compose ps
 curl -f http://localhost:3000/health
-curl -f -H 'Content-Type: application/json' -d '{"title":"VPN does not connect","priority":"high"}' http://localhost:3000/tickets
+curl -f -H "Content-Type: application/json" -d '{"title":"Printer in room 305 does not print","priority":"high"}' http://localhost:3000/tickets
 curl -f http://localhost:3000/tickets
 docker compose down
 ```
 
 Том helpdesk_data сохраняется. Не используйте down -v. Учебный пароль local_training_only предназначен только для локального стенда и одноразовой БД CI.
 
-## Контрольная точка
+## Запуск опубликованного образа из GHCR
 
-Выберите стартовый проект и выполните Word-инструкцию: создайте Dockerfile, .dockerignore, .github/workflows/ci-cd.yml; добавьте приоритет critical со сроком реакции 15 минут и тесты; пройдите путь feature -> develop -> release -> main через реальные Pull Request.
+```
+export APP_IMAGE="ghcr.io/patrick-grok/helpdesk-ci-patrick:ПОЛНЫЙ_SHA"
+docker compose pull app
+docker compose up -d --no-build --wait
+docker compose images
+curl -f http://localhost:3000/health
+curl -f -H "Content-Type: application/json" -d '{"title":"Git server unavailable","priority":"critical"}' http://localhost:3000/tickets
+curl -f http://localhost:3000/tickets
+docker compose down
+unset APP_IMAGE
+```
 
-В готовом варианте job lint запускает ESLint, test — Jest и настоящие API/SQL-проверки с PostgreSQL. build-and-push публикует образ только после успешных проверок при push в main. При PR и push в develop эта задача пропускается. GITHUB_TOKEN выдаёт GitHub автоматически; создавать PAT для workflow не нужно.
+## Pipeline
 
-Заполните перед сдачей: ФИО, группа, ссылки на PR, упавший и успешный запуски Actions, полный SHA релизного коммита, адрес образа GHCR. Добавьте в README объяснение CI/Delivery/Deployment и порядок проверки опубликованного образа.
+Файл: `.github/workflows/ci-cd.yml` (workflow «Helpdesk CI-CD»). Запускается на push и pull_request в main и develop.
+
+| Job | Зависит от | Что делает |
+|---|---|---|
+| lint | — | ESLint |
+| test | lint | Jest: 8 unit-тестов SLA и 4 интеграционных теста API + SQL с сервисом PostgreSQL (DB_HOST=localhost, порт 5432) |
+| build-and-push | test | Только при push в main: сборка Docker-образа и публикация в GHCR с тегами `полный SHA` и `latest` через GITHUB_TOKEN |
+
+Ветки main и develop защищены: слияние только через Pull Request, обязательны проверки lint и test, ветка должна быть актуальной, обход правил администратором запрещён.
+
+**CI, Delivery и Deployment.** CI — каждое изменение автоматически проверяется (lint, unit, API/SQL) до слияния. Continuous Delivery — после слияния в main автоматически собирается и публикуется готовый к запуску образ в GHCR. Continuous Deployment в этой работе нет: образ не разворачивается в production автоматически, его запуск выполняется вручную в локальном стенде по SHA-тегу.
+
+## Ссылки на сдачу
+
+- Репозиторий: https://github.com/Patrick-grok/helpdesk-ci-patrick
+- PR feature/pipeline → develop: https://github.com/Patrick-grok/helpdesk-ci-patrick/pull/1
+- PR feature/critical-priority → develop: https://github.com/Patrick-grok/helpdesk-ci-patrick/pull/2
+- PR release/1.0.0 → main: https://github.com/Patrick-grok/helpdesk-ci-patrick/pull/3
+- PR release/1.0.0 → develop: https://github.com/Patrick-grok/helpdesk-ci-patrick/pull/4
+- Красный запуск (тест critical до исправления, Unknown priority): https://github.com/Patrick-grok/helpdesk-ci-patrick/actions/runs/46153453783
+- Зелёный повторный запуск того же PR (8 unit, 4 integration): https://github.com/Patrick-grok/helpdesk-ci-patrick/actions/runs/46153739559
+- Пакет GHCR: https://github.com/Patrick-grok/helpdesk-ci-patrick/pkgs/container/helpdesk-ci-patrick
+- Образ: `ghcr.io/patrick-grok/helpdesk-ci-patrick`
+- Полный SHA выпуска: коммит main, на который указывает git-тег v1.0.0 (`git rev-parse v1.0.0^{commit}`); этот же SHA является тегом Docker-образа в GHCR. Git-тег v1.0.0 и тег образа SHA — разные метки.
